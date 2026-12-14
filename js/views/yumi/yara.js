@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const { $, $$, esc, ui } = W;
+  const { $, esc, ui } = W;
   const LIB = "yumi.yara.library";
 
   W.tool("yumi", "yara", {
@@ -64,11 +64,12 @@
             <button class="btn sm" id="yg-save">＋ Library</button><button class="btn sm" id="yg-yoroi">⇨ Enable in Yoroi</button></div>
           <div class="spacer"></div>${ui.drop("yg-test", "Test: drop a file to scan with this rule")}<div id="yg-tres" class="spacer"></div>`);
         const rule = () => $("#yg-rule").value;
+        const ruleName = () => (rule().match(/rule\s+(\w+)/) || [, "rule"])[1];
         $("#yg-copy").onclick = () => W.copy(rule());
-        $("#yg-dl").onclick = () => W.download((rule().match(/rule\s+(\w+)/) || [, "rule"])[1] + ".yar", rule());
+        $("#yg-dl").onclick = () => W.download(ruleName() + ".yar", rule());
         $("#yg-val").onclick = () => { const v = W.eng.yaragen.validate(rule()); W.toast(v.engine === false ? "YARA engine not loaded" : v.valid ? `Valid — ${v.rules.length} rule(s)` : "Errors: " + v.errors.join("; "), !v.valid); };
-        $("#yg-save").onclick = () => { const lib = W.store.get(LIB, []); lib.unshift({ id: W.uid(), name: (rule().match(/rule\s+(\w+)/) || [, "rule"])[1], text: rule(), added: W.nowIso() }); W.store.set(LIB, lib); W.toast("Saved to library"); };
-        $("#yg-yoroi").onclick = () => toYoroi((rule().match(/rule\s+(\w+)/) || [, "rule"])[1], rule());
+        $("#yg-save").onclick = () => { const lib = W.store.get(LIB, []); lib.unshift({ id: W.uid(), name: ruleName(), text: rule(), added: W.nowIso() }); W.store.set(LIB, lib); W.toast("Saved to library"); };
+        $("#yg-yoroi").onclick = () => toYoroi(ruleName(), rule());
         W.dropZone("yg-test", async (f) => {
           if (!W.eng.yara) return W.toast("YARA engine not loaded", 1);
           const { rules, errors } = W.eng.yara.compile(rule()); if (!rules.length) return W.toast(errors.join("; ") || "rule did not compile", 1);
