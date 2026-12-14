@@ -178,7 +178,7 @@
     118: ["Contact", HIGH], 120: ["Caption", MED], 122: ["Caption writer", HIGH], 55: ["Date created", MED], 60: ["Time created", MED] };
   /** Photoshop APP13 IRB → IPTC IIM datasets. */
   function iptcLeaks(seg, src) {
-    const leaks = [], meta = {}, b = W.bytes(seg);
+    const leaks = [], meta = {}, sevs = {}, b = W.bytes(seg);
     const k = K();
     let i = 14; // after "Photoshop 3.0\0"
     while (i + 12 <= b.length && k.ascii(b, i, 4) === "8BIM") {
@@ -192,13 +192,14 @@
           if (rec === 2 && IPTC[ds] && val) {
             const [name, sev] = IPTC[ds];
             meta[name] = meta[name] ? meta[name] + "; " + val : val;
+            sevs[name] = sev;
           }
           j += 5 + len;
         }
       }
       i = p + 4 + size + (size % 2);
     }
-    for (const [name, v] of Object.entries(meta)) leaks.push({ field: "IPTC " + name, value: v.slice(0, 200), severity: (Object.values(IPTC).find((d) => d[0] === name) || [0, LOW])[1], src });
+    for (const [name, v] of Object.entries(meta)) leaks.push({ field: "IPTC " + name, value: v.slice(0, 200), severity: sevs[name], src });
     if (!leaks.length) leaks.push({ field: "Photoshop/IPTC block", value: `${b.length} bytes`, severity: LOW, src });
     return { leaks, meta };
   }

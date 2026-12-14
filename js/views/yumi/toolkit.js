@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const { $, $$, esc, ui } = W;
+  const { $, esc, ui } = W;
   const KEY = "yumi.toolkit.chain";
 
   W.tool("yumi", "toolkit", {

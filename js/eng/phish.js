@@ -120,7 +120,6 @@
     if (cs === "us-ascii" || cs === "ascii") cs = "utf-8";
     try { return new TextDecoder(cs, { fatal: false }).decode(bytes); } catch { try { return new TextDecoder("utf-8").decode(bytes); } catch { return W.latin1(bytes); } }
   }
-  const strBytes = (s) => { const o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i) & 255; return o; };
   function qpDecode(s, header) {
     if (header) s = s.replace(/_/g, " ");
     s = s.replace(/=\r?\n/g, "");

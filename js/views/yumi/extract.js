@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const { $, $$, esc, ui } = W;
+  const { $, esc, ui } = W;
   const SAMPLE = `Incident summary — loader campaign
 Beacons to update-cdn[.]ddns[.]net and 185[.]220[.]101[.]5 via hxxps://185.220.101.5/gate.php
 Dropper sha256: 44d88612fea8a8f36de82e1278abb02f44d88612fea8a8f36de82e1278abb02f

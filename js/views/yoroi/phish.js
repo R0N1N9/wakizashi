@@ -3,7 +3,7 @@
  * phishing incident in RESPOND. All parsing is local; links are never opened. */
 (function () {
   "use strict";
-  const { $, $$, esc, ui } = W;
+  const { $, esc, ui } = W;
   const LV = { high: "high", med: "medium", low: "low" };
   let RES = null, RAW = "";
 

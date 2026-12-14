@@ -3,7 +3,6 @@
   const { $, esc, ui } = W;
   const K = (k) => "naginata.subnet." + k;
   const big = (n) => { n = BigInt(n); return n < 10n ** 15n ? W.fmt.num(Number(n)) : `2^${n.toString(2).length - 1}${(n & (n - 1n)) === 0n ? "" : "+"} (${n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")})`; };
-  const mono = (s) => `<span class="mono break">${esc(s)}</span>`;
 
   W.tool("naginata", "subnet", {
     name: "Subnet", order: 20,
