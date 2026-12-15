@@ -73,7 +73,7 @@
               <div style="min-width:0"><span class="lbl">Enriched</span><b class="break">${esc(r.title)}</b>${r.source ? `<div class="tiny faint break">${esc(r.source)}</div>` : ""}</div>
               ${ui.badge("TLP:" + r.stix.tlp.toUpperCase(), "acc")}</div>
             <div class="spacer"></div>
-            <div class="grid g4">${ui.stat(s.indicators, "Indicators", true)}${ui.stat(s.techniques, `ATT&CK (${s.labeled} labelled / ${s.inferred} inferred)`)}${ui.stat(s.actors, "Named actors")}${ui.stat(st.objects, "STIX objects")}</div>
+            <div class="grid g4">${ui.stat(s.indicators, "Indicators", true, () => r.case.items.map((x) => ({ t: x.value, tag: x.type, go: () => W.go("yumi", "pivot", x.value) })))}${ui.stat(s.techniques, `ATT&CK (${s.labeled} labelled / ${s.inferred} inferred)`, false, () => r.attack.all.map((t) => ({ t: t.id + " " + t.name, tag: t.inferred ? "inferred" : "labelled", s: t.tactic + (t.evidence ? " · matched: " + t.evidence : "") })))}${ui.stat(s.actors, "Named actors", false, () => r.attribution.actors.map((a) => ({ t: a, s: r.attribution.note })))}${ui.stat(st.objects, "STIX objects", false, () => r.stix.bundle.objects.map((o) => ({ t: o.name || o.pattern || o.id, tag: o.type })))}</div>
             <div class="row"><button class="btn pri" id="wb-case">${W.icon(W.I.case)} Create case (${r.case.items.length})</button>
               <button class="btn" id="wb-stix">${W.icon(W.I.dl)} STIX bundle</button><button class="btn" id="wb-md">${W.icon(W.I.dl)} Markdown brief</button></div>
             <div id="wb-act" class="small" style="margin-top:8px"></div></div>

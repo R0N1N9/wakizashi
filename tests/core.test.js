@@ -37,3 +37,17 @@ test("store + cases", () => {
   assert.equal(c.items.length, 2);
   assert.ok(c.items.some((x) => x.value === "evil.com" && x.type === "domain"));
 });
+
+test("observable groups match Atari's Findings filter (Files = hashes, Infra = domain/URL/IP)", () => {
+  const items = [["md5", "d41d8cd98f00b204e9800998ecf8427e"], ["sha256", "x"], ["ipv4", "1.2.3.4"], ["ipv6", "::1"], ["domain", "evil.example"],
+    ["url", "https://evil.example/a"], ["cve", "CVE-2024-3400"], ["artifact", "Global\\M"], ["other", "8.8.8.8"]];
+  const n = (g) => items.filter(([t, v]) => W.obsMatch(g, t, v)).length;
+  assert.equal(n(""), 9);
+  assert.equal(n("file"), 2);
+  assert.equal(n("infra"), 5, "the 'other' item is detected from its value as an IP");
+  assert.equal(n("ip"), 3);
+  assert.equal(n("domain"), 1);
+  assert.equal(n("url"), 1);
+  assert.equal(n("other"), 2);
+  assert.deepEqual(W.OBS_GROUPS.map((g) => g[0]), ["", "file", "infra", "domain", "url", "ip", "other"]);
+});

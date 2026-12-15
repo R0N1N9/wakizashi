@@ -91,7 +91,11 @@
     $("#case-pill").addEventListener("click", () => (W.tools.yumi && W.tools.yumi.case ? W.go("yumi", "case") : null));
     $("#modal-x").addEventListener("click", W.closeModal);
     $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") W.closeModal(); });
+    // every count card made with ui.stat(..., rows) or W.statList opens the list it counts
+    document.addEventListener("click", (e) => { const c = e.target.closest("[data-sl]"); if (c) W.statOpen(c.dataset.sl); });
     document.addEventListener("keydown", (e) => {
+      const c = (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-sl]");
+      if (c) { e.preventDefault(); return W.statOpen(c.dataset.sl); }
       if (e.key === "Escape") W.closeModal();
       if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openLookup(); }
     });

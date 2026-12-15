@@ -1,6 +1,6 @@
 /* Wakizashi service worker — offline-first app shell.
    PRECACHE and VERSION are rewritten by `node tools/sync.js`; don't edit those two lines by hand. */
-const VERSION = "wkz-bde3a4455ed4";
+const VERSION = "wkz-5e07bcac222f";
 const PRECACHE = [/*PRECACHE*/
   "./",
   "index.html",

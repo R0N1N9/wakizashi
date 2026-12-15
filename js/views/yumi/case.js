@@ -14,14 +14,16 @@
     render(el) {
       const draw = () => {
         const ws = W.Case.ws, c = W.Case.active();
-        const q = (W.store.get("yumi.case.q", "") || "").toLowerCase();
-        const items = c.items.filter((x) => !q || (x.value + " " + x.type + " " + (x.tags || []).join(" ") + " " + (x.note || "")).toLowerCase().includes(q));
+        const q = (W.store.get("yumi.case.q", "") || "").toLowerCase(), og = W.store.get("yumi.case.obs", "") || "";
+        const items = c.items.filter((x) => W.obsMatch(og, x.type, x.value)).filter((x) => !q || (x.value + " " + x.type + " " + (x.tags || []).join(" ") + " " + (x.note || "")).toLowerCase().includes(q));
         const byV = (v) => c.items.filter((x) => x.verdict === v).length;
+        const rowsOf = (list) => list.map((x) => ({ t: x.value, tag: x.type, s: [x.verdict, (x.tags || []).join(", "), x.note].filter(Boolean).join(" · "), go: () => W.go("yumi", "pivot", x.value) }));
+        const types = W.uniq(c.items.map((x) => x.type));
         el.innerHTML = ui.head("Case", "Investigations", "Every layer adds to the active case. Cases live only in this browser — export to share.") + `
           <div class="panel"><div class="row">
             <select id="cs-sel" style="flex:1;min-width:180px" aria-label="Active case">${ws.cases.map((x) => `<option value="${esc(x.id)}" ${x.id === c.id ? "selected" : ""}>${esc(x.name)} (${x.items.length})</option>`).join("")}</select>
             <button class="btn sm" id="cs-new">${W.icon(W.I.plus)} New</button><button class="btn sm" id="cs-ren">Rename</button><button class="btn sm danger" id="cs-del">${W.icon(W.I.trash)}</button></div></div>
-          <div class="grid g4">${ui.stat(c.items.length, "Indicators", true)}${ui.stat(byV("malicious"), "Malicious")}${ui.stat(byV("suspicious"), "Suspicious")}${ui.stat(W.uniq(c.items.map((x) => x.type)).length, "Types")}</div>
+          <div class="grid g4">${ui.stat(c.items.length, "Indicators", true, () => rowsOf(c.items))}${ui.stat(byV("malicious"), "Malicious", false, () => rowsOf(c.items.filter((x) => x.verdict === "malicious")))}${ui.stat(byV("suspicious"), "Suspicious", false, () => rowsOf(c.items.filter((x) => x.verdict === "suspicious")))}${ui.stat(types.length, "Types", false, () => types.map((t) => ({ t, s: c.items.filter((x) => x.type === t).length + " indicator(s)" })))}</div>
           <div class="grid g2">
             ${ui.panel("Add indicators", `<textarea id="cs-add" rows="3" spellcheck="false" placeholder="One per line, or paste any text — indicators are extracted"></textarea><div class="spacer"></div>
               <div class="row"><button class="btn sm pri" id="cs-addgo">${W.icon(W.I.plus)} Add</button><label class="btn sm ghost">${W.icon(W.I.up)} Import JSON / CSV / text<input type="file" id="cs-imp" accept=".json,.csv,.txt"></label></div>`)}
@@ -31,12 +33,13 @@
           </div>
           <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Indicators</h2>
             <input type="search" id="cs-q" placeholder="filter…" value="${esc(q)}" style="max-width:260px"></div><div class="spacer"></div>
+            ${c.items.length ? `<div class="row obsrow"><span class="tiny muted">Observable</span>${ui.obsSeg("cs-obs", og, (g) => c.items.filter((x) => W.obsMatch(g, x.type, x.value)).length)}</div>` : ""}
             ${items.length ? `<div class="tablewrap"><table class="tbl"><thead><tr><th>Value</th><th>Type</th><th>Verdict</th><th class="hide-sm">Tags / note</th><th></th></tr></thead><tbody>
               ${items.map((x) => `<tr data-v="${esc(x.value)}"><td class="mono"><button class="chip" data-a="pivot">${esc(x.value)}</button></td><td class="small">${esc(x.type)}</td>
                 <td><select data-a="verdict" style="min-height:32px;padding:4px 26px 4px 8px;font-size:12px">${VERDICTS.map((v) => `<option value="${v}" ${(x.verdict || "") === v ? "selected" : ""}>${v || "—"}</option>`).join("")}</select></td>
                 <td class="small hide-sm">${(x.tags || []).map((t) => ui.badge(t)).join(" ")} <span class="muted">${esc(x.note || "")}</span></td>
                 <td><button class="btn sm ghost" data-a="del" aria-label="Remove">${W.icon(W.I.x)}</button></td></tr>`).join("")}</tbody></table></div>`
-              : ui.empty("EMPTY CASE", "Add indicators here, or from Extract, Workbench, Hunt, Phish…")}</div>`;
+              : c.items.length ? ui.empty("NO MATCHES", "Nothing in this case matches the filters.") : ui.empty("EMPTY CASE", "Add indicators here, or from Extract, Workbench, Hunt, Phish…")}</div>`;
         $("#cs-sel").onchange = (e) => { W.Case.activate(e.target.value); draw(); };
         $("#cs-new").onclick = () => { const n = prompt("Case name", "Investigation " + new Date().toISOString().slice(0, 10)); if (n) { W.Case.create(n); draw(); } };
         $("#cs-ren").onclick = () => { const n = prompt("Rename case", c.name); if (n) { W.Case.update((ws2, a) => { a.name = n.slice(0, 120); }); draw(); } };
@@ -47,6 +50,7 @@
         };
         $("#cs-notes").oninput = W.debounce((e) => W.Case.update((ws2, a) => { a.notes = e.target.value; }), 400);
         $("#cs-q").oninput = W.debounce((e) => { W.store.set("yumi.case.q", e.target.value); draw(); $("#cs-q").focus(); }, 250);
+        const obs = $("#cs-obs"); if (obs) obs.onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { W.store.set("yumi.case.obs", b.dataset.v); draw(); } };
         $("#cs-addgo").onclick = () => addText($("#cs-add").value);
         $("#cs-imp").onchange = async (e) => {
           const f = e.target.files[0]; if (!f) return; const t = await W.readFile(f);

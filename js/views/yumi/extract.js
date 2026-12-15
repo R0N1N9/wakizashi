@@ -42,19 +42,25 @@ PDB C:\\Users\\devbox\\source\\loader\\Release\\loader.pdb  BTC bc1qxy2kgdygjrsq
         const iocs = W.eng.ioc.extract(text, { includePrivate: $("#ex-priv").checked });
         const arts = W.eng.ioc.artifacts(text);
         const n = W.eng.ioc.count(iocs);
-        $("#ex-out").innerHTML = `<div class="grid g4">${ui.stat(n, "Indicators", true)}${ui.stat(Object.keys(iocs).length, "Types")}${ui.stat(arts.total, "Host artifacts")}${ui.stat(W.fmt.num(text.length), "Characters")}</div>
+        $("#ex-out").innerHTML = `<div class="grid g4">${ui.stat(n, "Indicators", true, () => Object.entries(iocs).flatMap(([k, vs]) => vs.map((v) => ({ t: v, tag: W.eng.ioc.LABEL[k] || k, go: () => W.go("yumi", "pivot", v) }))))}${ui.stat(Object.keys(iocs).length, "Types", false, () => Object.entries(iocs).map(([k, vs]) => ({ t: W.eng.ioc.LABEL[k] || k, s: vs.length + " found" })))}${ui.stat(arts.total, "Host artifacts", false, () => arts.groups.flatMap((g) => g.items.map((v) => ({ t: v, tag: g.kind }))))}${ui.stat(W.fmt.num(text.length), "Characters")}</div>
           <div class="tabs" id="ex-tabs"><button data-tab="iocs" class="${tab === "iocs" ? "on" : ""}">Indicators (${n})</button><button data-tab="arts" class="${tab === "arts" ? "on" : ""}">Host artifacts (${arts.total})</button></div>
           <div id="ex-body"></div>`;
         W.tabs($("#ex-tabs"), (t) => { tab = t; W.store.set("yumi.extract.tab", t); body(); });
         const body = () => (tab === "arts" ? drawArts(arts) : drawIocs(iocs));
         body();
       }
-      function drawIocs(iocs) {
+      function drawIocs(all) {
+        const og = W.store.get("yumi.extract.obs", "") || "", T = W.eng.ioc.CASE_TYPE;
+        const iocs = {};
+        for (const [k, vs] of Object.entries(all)) { const keep = vs.filter((v) => W.obsMatch(og, T[k] || k, v)); if (keep.length) iocs[k] = keep; }
+        const cnt = (g) => Object.entries(all).reduce((n, [k, vs]) => n + vs.filter((v) => W.obsMatch(g, T[k] || k, v)).length, 0);
+        const obsRow = `<div class="row obsrow"><span class="tiny muted">Observable</span>${ui.obsSeg("ex-obs", og, cnt)}</div>`;
         const flat = Object.entries(iocs).flatMap(([k, vs]) => vs.map((v) => ({ k, v })));
         const box = $("#ex-body");
-        if (!flat.length) { box.innerHTML = ui.panel("", ui.empty("NO INDICATORS", "Nothing indicator-shaped in that text.")); return; }
-        box.innerHTML = `<div class="panel"><div class="row">
-            <button class="btn sm pri" id="ex-case">${W.icon(W.I.case)} Add all to case</button>
+        const wireObs = () => { $("#ex-obs").onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { W.store.set("yumi.extract.obs", b.dataset.v); drawIocs(all); } }; };
+        if (!flat.length) { box.innerHTML = ui.panel("", (cnt("") ? obsRow : "") + ui.empty("NO INDICATORS", cnt("") ? "None of this type in that text." : "Nothing indicator-shaped in that text.")); if (cnt("")) wireObs(); return; }
+        box.innerHTML = `<div class="panel">${obsRow}<div class="row">
+            <button class="btn sm pri" id="ex-case">${W.icon(W.I.case)} Add ${flat.length} to case</button>
             <button class="btn sm" id="ex-copy">${W.icon(W.I.copy)} Copy</button>
             <button class="btn sm" id="ex-defang">Copy defanged</button>
             <button class="btn sm" id="ex-csv">${W.icon(W.I.dl)} CSV</button>
@@ -64,6 +70,7 @@ PDB C:\\Users\\devbox\\source\\loader\\Release\\loader.pdb  BTC bc1qxy2kgdygjrsq
           ${Object.entries(iocs).map(([k, vs]) => `<div class="panel"><h2>${esc(W.eng.ioc.LABEL[k] || k)} <span class="faint">(${vs.length})</span></h2>
             <div>${vs.map((v) => `<button class="chip" data-v="${esc(v)}" data-k="${esc(k)}" title="Pivot on ${esc(v)}">${esc(v)}</button>`).join("")}</div></div>`).join("")}`;
         box.onclick = (e) => { const c = e.target.closest(".chip[data-v]"); if (c) W.go("yumi", "pivot", c.dataset.v); };
+        wireObs();
         $("#ex-case").onclick = () => W.Case.add(W.eng.ioc.toItems(iocs));
         $("#ex-copy").onclick = () => W.copy(flat.map((x) => x.v).join("\n"), `Copied ${flat.length} indicator(s)`);
         $("#ex-defang").onclick = () => W.copy(flat.map((x) => W.eng.ioc.defang(x.v)).join("\n"), "Copied defanged");

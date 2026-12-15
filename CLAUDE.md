@@ -22,7 +22,8 @@ for a single-device, no-server world) and port the *behaviour*, not the code.
 | `naginata` | Naginata | 薙刀 | Offense / red team | `#ff4b5c` red |
 | `kemuridama` | Kemuridama | 煙玉 | Counterintel / OPSEC | `#a855f7` violet |
 
-Brand: Wakizashi amber `#ffb547`, kanji 脇差. Icons in `assets/` are generated from glyph outlines (no font dependency).
+Brand: Wakizashi seafoam `#2fd6cf` (Katana's default mark), kanji 脇差. The app icon and favicon (`assets/icon*.svg`, PNGs) are the
+top-bar blade mark (`.brand-mark` in `index.html`) drawn as a neon tube; no font dependency.
 
 ## Layout
 
