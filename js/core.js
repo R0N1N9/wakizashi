@@ -69,6 +69,18 @@
     return null;
   };
 
+  /** Observable-type groups shared with Atari's Findings list and Katana's Yumi: Files = hashes, Infra = any domain, URL or IP. */
+  W.OBS_GROUPS = [["", "Any type"], ["file", "Files"], ["infra", "Infra"], ["domain", "Domains"], ["url", "URLs"], ["ip", "IPs"], ["other", "Other"]];
+  const OBS_KIND = { md5: "file", sha1: "file", sha256: "file", sha512: "file", hash: "file", ipv4: "ip", ipv6: "ip", ip: "ip", cidr: "ip", url: "url", domain: "domain" };
+  /** Kind of one observable: "file" | "ip" | "url" | "domain" | "other" (type first, else detected from the value). */
+  W.obsKind = (type, value) => OBS_KIND[type] || (!type || type === "other" ? OBS_KIND[W.detectType(value)] : null) || "other";
+  /** Does an observable belong to a group from W.OBS_GROUPS ("" = any)? */
+  W.obsMatch = (group, type, value) => {
+    if (!group) return true;
+    const k = W.obsKind(type, value);
+    return group === "infra" ? ["ip", "url", "domain"].includes(k) : k === group;
+  };
+
   // ------------------------------------------------------------------ formatting
   W.fmt = {
     bytes(n) { n = +n || 0; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; } return (i ? n.toFixed(n < 10 ? 1 : 0) : n) + " " + u[i]; },
@@ -245,7 +257,13 @@
         rows.length ? rows.map((r) => `<tr>${r.map((c) => `<td${opts.mono ? ' class="mono"' : ""}>${opts.raw ? (c == null ? "" : c) : W.esc(c)}</td>`).join("")}</tr>`).join("")
           : `<tr><td colspan="${cols.length}">${W.ui.empty("NONE")}</td></tr>`}</tbody></table></div>`;
     },
-    stat: (n, label, acc) => `<div class="panel stat"><div class="n ${acc ? "acc" : ""}">${W.esc(n)}</div><div class="l">${W.esc(label)}</div></div>`,
+    /** Count card. Pass rows (array, or a function returning one) and the card opens the list it counts: the suite's
+     *  rule is that every numbered card reveals its items. Rows: "text" or {t, s, tag, cls, go: () => ...}. opts.note
+     *  explains a list whose length can't equal the number. Cards that aren't counts (a score, a duration) pass no rows. */
+    stat: (n, label, acc, rows, opts) => `<div class="panel stat${rows ? " tap" : ""}"${rows ? W.statList(label, rows, opts) : ""}><div class="n ${acc ? "acc" : ""}">${W.esc(n)}</div><div class="l">${W.esc(label)}</div></div>`,
+    /** Observable-type filter: obsSeg("id", cur, (g) => count). Groups with nothing in them are hidden. */
+    obsSeg: (id, cur, count) => `<div class="seg obsseg" id="${id}" role="group" aria-label="Observable type">${W.OBS_GROUPS.map(([g, l]) => { const n = count(g);
+      return g && !n && (cur || "") !== g ? "" : `<button type="button" data-v="${g}" class="${(cur || "") === g ? "on" : ""}">${W.esc(l)} <b>${n}</b></button>`; }).join("")}</div>`,
     bars(pairs) { const max = Math.max(1, ...pairs.map((p) => p[1])); return `<div class="bars">${pairs.map(([k, n]) => `<div class="b"><span title="${W.esc(k)}">${W.esc(k)}</span><i style="width:${(100 * n / max).toFixed(1)}%"></i><span class="mono">${n}</span></div>`).join("")}</div>`; },
     btn: (label, attrs, cls) => `<button type="button" class="btn ${cls || ""}" ${attrs || ""}>${label}</button>`,
     /** Segmented control: seg("id", [["a","A"],...], "a") */
@@ -276,6 +294,30 @@
     return body;
   };
   W.closeModal = () => { const m = W.$("#modal"); if (m) m.hidden = true; };
+
+  // ------------------------------------------------------------------ stat lists (every count opens its items)
+  const SL = new Map(); let slSeq = 0;
+  /** Attributes that make an element open a list when tapped: `<div${W.statList("Open alerts", rows)}>`. */
+  W.statList = (title, rows, opts) => {
+    const id = "sl" + (++slSeq);
+    SL.set(id, { title, rows, opts: opts || {} });
+    if (SL.size > 400) SL.delete(SL.keys().next().value);
+    return ` data-sl="${id}" role="button" tabindex="0" title="Show the list"`;
+  };
+  /** Open the list registered by W.statList (shell.js wires taps and Enter on [data-sl]). */
+  W.statOpen = async (id) => {
+    const e = SL.get(id); if (!e) return;
+    const raw = typeof e.rows === "function" ? e.rows() : e.rows;
+    const rows = ((await raw) || []).map((r) => (typeof r === "string" ? { t: r } : r || {}));
+    const row = (r, i) => { const tag = r.go ? "button" : "div";
+      return `<${tag} class="sl-row ${W.esc(r.cls || "")}"${r.go ? ` type="button" data-i="${i}"` : ""}><span class="sl-t break">${W.esc(r.t)}</span>${r.tag ? W.ui.badge(r.tag) : ""}${r.s ? `<span class="sl-s small muted break">${W.esc(r.s)}</span>` : ""}</${tag}>`; };
+    const body = W.modal(`<div class="sl-meta"><span class="badge acc">${rows.length}</span>${e.opts.note ? `<span class="small muted">${W.esc(e.opts.note)}</span>` : ""}</div>`
+      + (rows.length > 10 ? `<input type="search" class="sl-filter" placeholder="Filter…" aria-label="Filter the list">` : "")
+      + `<div class="sl-rows">${rows.map(row).join("") || W.ui.empty("NOTHING HERE", "")}</div>`, { title: e.title });
+    const f = W.$(".sl-filter", body);
+    if (f) f.oninput = () => { const q = f.value.toLowerCase(); W.$$(".sl-row", body).forEach((x) => (x.hidden = !!q && !x.textContent.toLowerCase().includes(q))); };
+    W.$(".sl-rows", body).onclick = (ev) => { const b = ev.target.closest("button[data-i]"); if (!b) return; W.closeModal(); rows[+b.dataset.i].go(); };
+  };
 
   W.copy = async (text, label) => {
     try { await root.navigator.clipboard.writeText(String(text)); }

@@ -367,3 +367,26 @@ footer.foot { display: flex; gap: 10px; padding: 18px 0 0; color: var(--faint); 
 .resdeck .res-bar::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 4px, var(--surface) 4px 5px); }
 .resdeck .rd-v { font: 700 10px/1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; min-width: 42px; }
 @media (max-width: 640px) { .resdeck .res-bar { width: 46px; } }
+
+/* count cards that open the list they count (ui.stat(..., rows) / W.statList) */
+.stat.tap, [data-sl] { cursor: pointer; }
+.stat.tap { transition: border-color .15s; }
+.stat.tap:hover, .stat.tap:focus-visible { border-color: var(--acc); outline: none; }
+.stat.tap .l::after { content: " ›"; color: var(--acc); }
+.sl-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.sl-filter { margin-bottom: 10px; }
+.sl-rows { display: flex; flex-direction: column; gap: 6px; }
+.sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; text-align: left; padding: 10px 12px; min-height: 40px;
+  border: 1px solid var(--line); border-radius: var(--r); background: rgba(255,255,255,.02); color: var(--text); font: 500 13px/1.35 var(--mono); }
+button.sl-row { cursor: pointer; }
+button.sl-row:hover, button.sl-row:focus-visible { border-color: var(--acc); outline: none; }
+.sl-t { flex: 1 1 auto; min-width: 0; }
+.sl-s { flex-basis: 100%; font-family: var(--sans, inherit); }
+.sl-row.crit .sl-t { color: var(--crit, #ff4b5c); }
+.sl-row.warn .sl-t { color: var(--high, #ffb547); }
+
+/* observable-type filter (same groups as Atari's Findings list and Katana's Yumi) */
+.obsrow { gap: 8px; align-items: center; margin-bottom: 10px; }
+.obsseg { max-width: 100%; }
+.obsseg button b { color: var(--text); margin-left: 4px; letter-spacing: 0; }
+.obsseg button.on b { color: var(--acc); }

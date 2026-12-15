@@ -99,7 +99,8 @@
         if (!files.length) { $("#sc-sum").innerHTML = ""; $("#sc-list").innerHTML = ""; return; }
         const tot = { high: 0, medium: 0, low: 0 }, gps = files.filter((f) => f.rec.gps).length;
         for (const f of files) for (const k of Object.keys(tot)) tot[k] += f.rec.counts[k] || 0;
-        $("#sc-sum").innerHTML = `<div class="grid g4">${ui.stat(files.length, "file(s)")}${ui.stat(gps, "with GPS", gps > 0)}${ui.stat(tot.high, "high-risk items")}${ui.stat(tot.medium + tot.low, "other items")}</div>`;
+        const leaks = (sev) => files.flatMap((f) => f.rec.leaks.filter((l) => sev.includes(l.severity)).map((l) => ({ t: l.field + ": " + l.value, tag: l.severity, s: f.name, cls: l.severity === "high" ? "crit" : "" })));
+        $("#sc-sum").innerHTML = `<div class="grid g4">${ui.stat(files.length, "file(s)", false, () => files.map((f) => ({ t: f.name, tag: f.rec.label, s: f.rec.leaks.length + " metadata item(s)" })))}${ui.stat(gps, "with GPS", gps > 0, () => files.filter((f) => f.rec.gps).map((f) => ({ t: f.name, s: f.rec.gps.lat + ", " + f.rec.gps.lon, cls: "crit" })))}${ui.stat(tot.high, "high-risk items", false, () => leaks(["high"]))}${ui.stat(tot.medium + tot.low, "other items", false, () => leaks(["medium", "low"]))}</div>`;
         $("#sc-list").innerHTML = files.map(card).join("");
       }
       function card(f) {
